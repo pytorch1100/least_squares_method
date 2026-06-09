@@ -21,8 +21,8 @@ int main(int argc, char* argv[])
         {1980, 320.39e6},
     };
 
-    Eigen::Vector2d c = Eigen::Vector2d::Zero();
-    double c1 = 1.0, c2 = 0.5;
+    Eigen::Vector2d delta_c = Eigen::Vector2d::Zero();
+    double c1 = 50.0, c2 = 0.5;
     // constexpr int size = obs_vec.size();
     Eigen::VectorXd f_x(7);
     std::cout << f_x.transpose() << std::endl;
@@ -32,29 +32,31 @@ int main(int argc, char* argv[])
 
     double x_i = 0.0, y_i = 0.0; // init value
 
-    // for (int iter = 0; iter < 20; ++iter)
-    // {
-    //     if ()
-    // }
-
-    for (int i = 0; i < obs_vec.size(); ++i)
+    for (int iter = 0; iter < 20; ++iter)
     {
-        x_i = obs_vec[i][0];
-        y_i = obs_vec[i][1];
-        J.block<1, 2>(i, 0) = Eigen::Matrix<double, 1, 2>(std::exp(c2 * x_i), c1 *  x_i * std::exp(c2 * x_i));
-        f_x(i) = c1 * std::exp(c2 * x_i) - y_i;
+        if (1)
+        {
+            for (int i = 0; i < obs_vec.size(); ++i)
+            {
+                x_i = obs_vec[i][0];
+                y_i = obs_vec[i][1];
+                J.block<1, 2>(i, 0) = Eigen::Matrix<double, 1, 2>(std::exp(c2 * x_i), c1 * x_i * std::exp(c2 * x_i));
+                f_x(i) = c1 * std::exp(c2 * x_i) - y_i;
+            }
+
+            std::cout << J << std::endl;
+
+            Eigen::MatrixXd H = J.transpose() * J;
+            Eigen::VectorXd b = -J.transpose() * f_x;
+
+            Eigen::JacobiSVD<Eigen::MatrixXd> svd(H, Eigen::ComputeThinU | Eigen::ComputeThinV);
+
+            delta_c = svd.solve(b);
+            c1 += delta_c(0);
+            c2 += delta_c(1);
+            std::cout << c1 << "   " << c2 << std::endl;
+        }
     }
-
-    std::cout << J <<std::endl;
-
-    Eigen::MatrixXd H = J.transpose() * J;
-    Eigen::VectorXd b = -J.transpose() * f_x;
-
-    Eigen::JacobiSVD<Eigen::MatrixXd> svd(H, Eigen::ComputeThinU | Eigen::ComputeThinV);
-
-    c = svd.solve(b);
-    std::cout << c << std::endl;
-
 
     return 0;
 }

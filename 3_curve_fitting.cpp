@@ -1,0 +1,64 @@
+#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <math.h>
+#include <Eigen/Dense>
+
+// curve fitting y = c1 * exp^(-c2 * (t - c3)^2)
+// compute javobian and error
+// 1 f(x) = c1 * exp^(c2 * t_i) - y_i
+
+
+int main(int argc, char* argv[])
+{
+    std::vector<std::vector<double>> obs_vec = {
+        {1, 3},
+        {2, 5},
+        {2, 7},
+        {3, 5},
+        {4, 1}
+    };
+
+    Eigen::Vector3d delta_c = Eigen::Vector3d::Zero();
+    double c1 = 1.0, c2 = 0.5, c3 = 0.5;
+    Eigen::VectorXd f_x(5);
+    std::cout << f_x.transpose() << std::endl;
+
+    Eigen::Matrix<double, 5, 3> J = Eigen::Matrix<double, 5, 3>::Zero();
+    std::cout << J <<std::endl;
+
+    double x_i = 0.0, y_i = 0.0; // init value
+
+    for (int iter = 0; iter < 20; ++iter)
+    {
+        if (1)
+        {
+            for (int i = 0; i < obs_vec.size(); ++i)
+            {
+                x_i = obs_vec[i][0];
+                y_i = obs_vec[i][1];
+
+                J.block<1, 1>(i, 0) << std::exp(-c2 * (x_i - c3) * (x_i - c3));
+                J.block<1, 1>(i, 1) << -c1 * (x_i - c3) * (x_i - c3) * std::exp(-c2 * (x_i - c3) * (x_i - c3));
+                J.block<1, 1>(i, 2) << 2 * c1 * c2 * (x_i - c3) * std::exp(-c2 * (x_i - c3) * (x_i - c3));
+                
+                f_x(i) = c1 *  std::exp(-c2 * (x_i - c3) * (x_i - c3)) - y_i;
+            }
+
+            std::cout << J << std::endl;
+
+            Eigen::MatrixXd H = J.transpose() * J;
+            Eigen::VectorXd b = -J.transpose() * f_x;
+
+            Eigen::JacobiSVD<Eigen::MatrixXd> svd(H, Eigen::ComputeThinU | Eigen::ComputeThinV);
+
+            delta_c = svd.solve(b);
+            c1 += delta_c(0);
+            c2 += delta_c(1);
+            c3 += delta_c(2);
+            std::cout << c1 << "   " << c2  << "   " << c3 << std::endl;
+        }
+    }
+
+    return 0;
+}
