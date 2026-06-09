@@ -20,7 +20,7 @@ int main(int argc, char* argv[])
     };
 
     Eigen::Vector3d delta_c = Eigen::Vector3d::Zero();
-    double c1 = 1.0, c2 = 0.5, c3 = 0.5;
+    double c1 = 1.0, c2 = 1.0, c3 = 1.0;
     Eigen::VectorXd f_x(5);
     std::cout << f_x.transpose() << std::endl;
 
@@ -29,7 +29,7 @@ int main(int argc, char* argv[])
 
     double x_i = 0.0, y_i = 0.0; // init value
 
-    for (int iter = 0; iter < 20; ++iter)
+    for (int iter = 0; iter < 3; ++iter)
     {
         if (1)
         {
@@ -38,9 +38,9 @@ int main(int argc, char* argv[])
                 x_i = obs_vec[i][0];
                 y_i = obs_vec[i][1];
 
-                J.block<1, 1>(i, 0) << std::exp(-c2 * (x_i - c3) * (x_i - c3));
-                J.block<1, 1>(i, 1) << -c1 * (x_i - c3) * (x_i - c3) * std::exp(-c2 * (x_i - c3) * (x_i - c3));
-                J.block<1, 1>(i, 2) << 2 * c1 * c2 * (x_i - c3) * std::exp(-c2 * (x_i - c3) * (x_i - c3));
+                J(i, 0) = std::exp(-c2 * (x_i - c3) * (x_i - c3));
+                J(i, 1) = -c1 * (x_i - c3) * (x_i - c3) * std::exp(-c2 * (x_i - c3) * (x_i - c3));
+                J(i, 2) = 2 * c1 * c2 * (x_i - c3) * std::exp(-c2 * (x_i - c3) * (x_i - c3));
                 
                 f_x(i) = c1 *  std::exp(-c2 * (x_i - c3) * (x_i - c3)) - y_i;
             }
@@ -52,7 +52,14 @@ int main(int argc, char* argv[])
 
             Eigen::JacobiSVD<Eigen::MatrixXd> svd(H, Eigen::ComputeThinU | Eigen::ComputeThinV);
 
+            const auto &singularValues = svd.singularValues();
+            double cond = singularValues(0) / singularValues(singularValues.size() - 1);
+
+            std::cout << "Condition number (2-norm): " << cond << std::endl;
+
             delta_c = svd.solve(b);
+
+            
             c1 += delta_c(0);
             c2 += delta_c(1);
             c3 += delta_c(2);
